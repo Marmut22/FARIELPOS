@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Jajanan SMK TI Pembangunan{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="badge">🔥 Jajan langsung dari temen sekolah sendiri</div>
+  <h1>Laper? Pesen jajanan siswa, chat seller-nya langsung lewat WhatsApp.</h1>
+  <p>Semua produk di sini dijual sama siswa SMK TI Pembangunan. Pilih jajanan, klik pesan, kamu langsung diarahkan chat WA ke penjualnya — gak ribet, gak perlu daftar akun.</p>
+  <form class="search-box" method="get" action="{{ url_for('index') }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="Cari jajanan... (misal: risoles)">
+    <button type="submit">Cari</button>
+  </form>
+</section>
+
+<div class="container">
+  <div class="section-title">
+    <h2>{% if q %}Hasil pencarian "{{ q }}"{% else %}Semua Jajanan{% endif %}</h2>
+    <span>{{ products|length }} produk tersedia</span>
+  </div>
+
+  {% if products|length == 0 %}
+    <p class="empty-msg">Belum ada jajanan yang cocok. Coba kata kunci lain, atau balik lagi nanti ya.</p>
+  {% else %}
+    <div class="grid">
+      {% for p in products %}
+      <div class="pcard">
+        <div class="thumb">
+          {% if p.image_file %}
+            <img src="{{ url_for('static', filename='uploads/' ~ p.image_file) }}" alt="{{ p.name }}">
+          {% else %}
+            🍽️
+          {% endif %}
+        </div>
+        <div class="body">
+          <div class="name">{{ p.name }}</div>
+          <div class="price">{{ p.price|rupiah }}</div>
+          <a class="seller" href="{{ url_for('seller_page', seller_id=p.seller_id) }}">oleh {{ p.seller_name }} · {{ p.class_name }}</a>
+          {% if p.description %}<div class="desc">{{ p.description }}</div>{% endif %}
+          <a class="order-btn" href="{{ orders[loop.index0] }}" target="_blank" rel="noopener">
+            💬 Pesan via WhatsApp
+          </a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Jajanan SMK TI Pembangunan{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<nav class="nav">
+  <a href="{{ url_for('index') }}" class="brand">
+    🍢 Jajanan SMK
+    <small>TI Pembangunan</small>
+  </a>
+  <div class="nav-links">
+    <span class="hide-mobile">Belanja langsung dari siswa</span>
+    {% if session.get('is_admin') %}
+      <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('admin_logout') }}" class="btn-admin">Logout</a>
+    {% else %}
+      <a href="{{ url_for('admin_login') }}" class="btn-admin">Admin</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="flash">
+      {% for category, msg in messages %}
+        <div class="{{ category }}">{{ msg }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+<footer>
+  Jajanan SMK TI Pembangunan — pesanan diproses langsung lewat WhatsApp masing-masing penjual.
+</footer>
+
+</body>
+</html>
