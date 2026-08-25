@@ -77,6 +77,7 @@
 
   /* ---------- HEADER ---------- */
   .top{
+    position:relative;
     display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
     animation:riseIn .5s var(--ease) backwards;
   }
@@ -96,6 +97,17 @@
     backdrop-filter:blur(10px);
     white-space:nowrap;
   }
+
+  /* decorative RJ45 / network-cable motif — nods to TKJ (Teknik Komputer & Jaringan) */
+  .deco-cable{
+    position:absolute; top:-10px; right:2px; width:46px; height:46px;
+    color:var(--accent); opacity:.4; pointer-events:none;
+  }
+  .deco-cable .wire{
+    stroke-dasharray:1 6;
+    animation:cableFlow 3.6s linear infinite;
+  }
+  @keyframes cableFlow{ to{ stroke-dashoffset:-70; } }
 
   /* ---------- SHARED PANEL CARD ---------- */
   .calendar-card, .panel-card{
@@ -250,10 +262,18 @@
   .panel-title .uptime b{color:var(--text-dim); font-weight:600;}
   .panel-title-actions{display:flex; align-items:center; gap:6px;}
 
-  .timeline{display:flex; flex-direction:column; gap:8px;}
+  .timeline{display:flex; flex-direction:column; gap:8px; position:relative;}
   .timeline.anim{animation:containerIn .5s var(--ease);}
+  /* subtle "cable" linking each class card — thematic nod to jaringan komputer */
+  .timeline::before{
+    content:"";
+    position:absolute; left:18px; top:22px; bottom:22px; width:2px;
+    background:repeating-linear-gradient(to bottom, var(--border) 0 4px, transparent 4px 9px);
+    z-index:0;
+  }
   .row{
     --i:0;
+    position:relative; z-index:1;
     display:flex; align-items:center; gap:12px;
     background:var(--surface);
     border:1px solid var(--border-soft);
@@ -327,13 +347,14 @@
     transition:background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease-spring);
   }
   .lock-btn.unlocked{color:var(--accent); background:var(--accent-soft); border-color:rgba(78,208,140,0.4);}
-  .lock-btn.pop{animation:lockPop .4s var(--ease-spring);}
-  @keyframes lockPop{
+  .lock-btn.pop{animation:popBounce .4s var(--ease-spring);}
+  @keyframes popBounce{
     0%{transform:scale(1) rotate(0);}
     45%{transform:scale(1.18) rotate(-6deg);}
     100%{transform:scale(1) rotate(0);}
   }
   .lock-btn:active{transform:scale(.92);}
+  .pop-anim{animation:popBounce .4s var(--ease-spring);}
 
   /* ---------- AGENDA (events / exams / holidays) ---------- */
   .agenda-list{display:flex; flex-direction:column; gap:8px;}
@@ -431,10 +452,8 @@
   .fc-dot-holiday{background:var(--holiday);}
   .fc-dot-exam{background:var(--warn);}
   .fc-dot-event{background:var(--event);}
-  .fc-cell.fc-selected .fc-dot{background:#0b0c10; opacity:.6;}
-  .fc-cell.fc-has-holiday .fc-dot-holiday,
-  .fc-cell.fc-has-exam .fc-dot-exam,
-  .fc-cell.fc-has-event .fc-dot-event{background:#0b0c10; opacity:.55;}
+  /* dots keep their true legend colors at all times; only dim on the bright selected pill */
+  .fc-cell.fc-selected .fc-dot{background:#0b0c10; opacity:.65;}
 
   .fc-legend{
     display:flex; flex-wrap:wrap; gap:12px;
@@ -518,12 +537,18 @@
   .modal-actions{display:flex; gap:8px; margin-top:18px;}
   .btn{
     flex:1; padding:12px; border-radius:13px; border:1px solid var(--border);
-    font-size:13.5px; font-weight:700; cursor:pointer; transition:transform .15s var(--ease-spring), opacity .15s var(--ease);
+    font-size:13.5px; font-weight:700; cursor:pointer; transition:transform .15s var(--ease-spring), opacity .15s var(--ease), background .2s var(--ease);
   }
   .btn:active{transform:scale(.95);}
   .btn-cancel{background:var(--surface-2); color:var(--text-dim);}
   .btn-save{background:linear-gradient(155deg, var(--accent), var(--accent-2)); color:#0b0c10; border:none;}
   .btn-save:hover{transform:translateY(-1px);}
+  .btn-save.success{animation:successPop .38s var(--ease-spring);}
+  @keyframes successPop{
+    0%{transform:scale(1);}
+    45%{transform:scale(1.1);}
+    100%{transform:scale(1);}
+  }
   .btn-delete{
     flex:none; width:44px; background:var(--holiday-soft); color:var(--holiday); border:1px solid transparent;
     display:flex; align-items:center; justify-content:center;
@@ -531,6 +556,19 @@
   .btn-delete.confirming{background:var(--holiday); color:#fff; font-size:11px; font-weight:800;}
   .pin-desc{font-size:12.5px; color:var(--text-dim); line-height:1.6; margin-bottom:14px;}
   .pin-error{font-size:12px; color:var(--holiday); margin:-6px 0 12px; font-weight:600; display:none;}
+
+  /* ---------- TOAST (feedback pop-up for actions) ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:26px; z-index:80;
+    transform:translateX(-50%) translateY(16px) scale(.92);
+    display:flex; align-items:center; gap:8px;
+    background:#12151b; border:1px solid var(--border); color:var(--text);
+    font-size:13px; font-weight:600; padding:10px 16px; border-radius:14px;
+    box-shadow:0 16px 32px -12px rgba(0,0,0,.6);
+    opacity:0; pointer-events:none;
+    transition:opacity .28s var(--ease), transform .32s var(--ease-spring);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0) scale(1);}
 
   footer{
     margin-top:28px; text-align:center;
@@ -545,6 +583,13 @@
 <div class="wrap">
 
   <div class="top">
+    <svg class="deco-cable" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path class="wire" d="M8 46 C 8 30, 24 30, 24 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <rect x="18" y="6" width="12" height="16" rx="2" stroke="currentColor" stroke-width="2"/>
+      <line x1="21" y1="6" x2="21" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <line x1="27" y1="6" x2="27" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="8" cy="47" r="2.5" fill="currentColor"/>
+    </svg>
     <div>
       <div class="eyebrow">X TKJ A · SMK TIP Cimahi</div>
       <h1>Jadwal Pelajaran</h1>
@@ -628,6 +673,8 @@
 
 </div>
 
+<div class="toast" id="toast"></div>
+
 <!-- ---------- MODAL: tambah / ubah acara ---------- -->
 <div class="modal-overlay" id="eventModal">
   <div class="modal-card">
@@ -675,7 +722,7 @@
     <p class="pin-desc" id="pinModalDesc">PIN diperlukan untuk menambah, mengubah, atau menghapus jadwal.</p>
     <form id="pinForm">
       <div class="field">
-        <label for="pinInput">PIN (4–6 digit)</label>
+        <label for="pinInput">PIN</label>
         <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="pinInput" placeholder="••••" autocomplete="off">
       </div>
       <div class="pin-error" id="pinError"></div>
@@ -781,10 +828,22 @@ function fmtDateLong(dstr){
 function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-async function sha256Hex(str){
-  const enc = new TextEncoder().encode(str);
-  const buf = await crypto.subtle.digest('SHA-256', enc);
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+
+/* ---------- toast (small pop-up feedback for actions) ---------- */
+let toastTimer = null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+function popEffect(el){
+  if(!el) return;
+  el.classList.remove('pop-anim');
+  void el.offsetWidth;
+  el.classList.add('pop-anim');
 }
 
 const realToday = new Date();
@@ -979,26 +1038,13 @@ document.getElementById('todayBtn').addEventListener('click', ()=>{
 
 /* =========================================================
    ADMIN LOCK — perubahan agenda (tambah/ubah/hapus) perlu
-   PIN bersama. PIN pertama kali dibuat oleh siapapun yang
-   membuka modal ini duluan, lalu dipakai bersama seterusnya.
-   Status "terbuka" hanya berlaku untuk sesi saat ini (reset
-   lagi kalau halaman dimuat ulang).
+   PIN admin tetap: 1985. Status "terbuka" hanya berlaku untuk
+   sesi saat ini (reset lagi kalau halaman dimuat ulang).
    ========================================================= */
 
+const ADMIN_PIN = '1985';
 let adminUnlocked = false;
 let pendingAction = null;
-let hasStoredPin = null;
-
-async function ensurePinLoaded(){
-  if(hasStoredPin !== null) return hasStoredPin;
-  try{
-    const res = await window.storage.get('admin-pin', true);
-    hasStoredPin = !!(res && res.value);
-  }catch(e){
-    hasStoredPin = false;
-  }
-  return hasStoredPin;
-}
 
 function guardAdmin(action){
   if(adminUnlocked){ action(); return; }
@@ -1006,13 +1052,12 @@ function guardAdmin(action){
   openPinModal();
 }
 
-async function openPinModal(){
-  const has = await ensurePinLoaded();
-  document.getElementById('pinModalTitle').textContent = has ? 'Masukkan PIN Admin' : 'Buat PIN Admin';
-  document.getElementById('pinModalDesc').textContent = has
-    ? 'PIN diperlukan untuk menambah, mengubah, atau menghapus jadwal.'
-    : 'Belum ada PIN admin. Buat PIN 4–6 digit yang dipakai bersama untuk mengunci perubahan jadwal — bagikan hanya ke yang berhak mengedit.';
-  document.getElementById('pinSubmitBtn').textContent = has ? 'Buka' : 'Buat PIN';
+function openPinModal(){
+  document.getElementById('pinModalTitle').textContent = 'Masukkan PIN Admin';
+  document.getElementById('pinModalDesc').textContent = 'PIN diperlukan untuk menambah, mengubah, atau menghapus jadwal.';
+  const submitBtn = document.getElementById('pinSubmitBtn');
+  submitBtn.textContent = 'Buka';
+  submitBtn.classList.remove('success');
   document.getElementById('pinInput').value = '';
   const err = document.getElementById('pinError');
   err.style.display = 'none';
@@ -1035,8 +1080,14 @@ function showPinError(msg){
 function unlockAdmin(){
   adminUnlocked = true;
   updateLockUI();
-  closePinModal();
-  if(pendingAction){ const fn = pendingAction; pendingAction = null; fn(); }
+  const submitBtn = document.getElementById('pinSubmitBtn');
+  submitBtn.textContent = '✓ Terbuka';
+  submitBtn.classList.add('success');
+  showToast('🔓 Admin aktif');
+  setTimeout(()=>{
+    closePinModal();
+    if(pendingAction){ const fn = pendingAction; pendingAction = null; fn(); }
+  }, 380);
 }
 function lockAdmin(){
   adminUnlocked = false;
@@ -1059,29 +1110,13 @@ document.getElementById('pinCancelBtn').addEventListener('click', closePinModal)
 document.getElementById('pinModal').addEventListener('click', e=>{
   if(e.target.id === 'pinModal') closePinModal();
 });
-document.getElementById('pinForm').addEventListener('submit', async function(e){
+document.getElementById('pinForm').addEventListener('submit', function(e){
   e.preventDefault();
   const val = document.getElementById('pinInput').value.trim();
-  if(val.length < 4){ showPinError('PIN minimal 4 digit.'); return; }
-  const has = await ensurePinLoaded();
-  const hash = await sha256Hex(val);
-  if(!has){
-    try{
-      await window.storage.set('admin-pin', hash, true);
-      hasStoredPin = true;
-    }catch(err){
-      showPinError('Gagal menyimpan PIN, coba lagi.');
-      return;
-    }
+  if(val === ADMIN_PIN){
     unlockAdmin();
-    return;
-  }
-  try{
-    const stored = await window.storage.get('admin-pin', true);
-    if(stored && stored.value === hash){ unlockAdmin(); }
-    else { showPinError('PIN salah, coba lagi.'); }
-  }catch(err){
-    showPinError('Gagal memeriksa PIN, coba lagi.');
+  } else {
+    showPinError('PIN salah, coba lagi.');
   }
 });
 
@@ -1145,6 +1180,7 @@ function performDelete(id){
     renderAgendaList();
     buildFullCalendar();
     renderSelectedDayPanel();
+    showToast('🗑 Acara dihapus');
   }, 220);
 }
 
@@ -1218,7 +1254,10 @@ document.getElementById('typeSeg').addEventListener('click', e=>{
   setActiveType(btn.dataset.type);
 });
 
-document.getElementById('addEventBtn').addEventListener('click', ()=> guardAdmin(()=> openEventModal()));
+document.getElementById('addEventBtn').addEventListener('click', function(){
+  popEffect(this);
+  guardAdmin(()=> openEventModal());
+});
 document.getElementById('modalCloseBtn').addEventListener('click', closeEventModal);
 document.getElementById('evCancelBtn').addEventListener('click', closeEventModal);
 document.getElementById('eventModal').addEventListener('click', e=>{
@@ -1252,6 +1291,7 @@ document.getElementById('eventForm').addEventListener('submit', function(e){
   const type = activeBtn ? activeBtn.dataset.type : 'event';
   if(!date || !title) return;
 
+  const wasEditing = !!editingId;
   if(editingId){
     const idx = EVENTS.findIndex(x=>x.id===editingId);
     if(idx>-1) EVENTS[idx] = { ...EVENTS[idx], date, title, note, type };
@@ -1266,6 +1306,7 @@ document.getElementById('eventForm').addEventListener('submit', function(e){
   renderAgendaList();
   buildFullCalendar();
   renderSelectedDayPanel();
+  showToast(wasEditing ? '✎ Acara diperbarui' : '✓ Acara ditambahkan');
 });
 
 /* ---------- full month calendar grid ---------- */
@@ -1341,9 +1382,10 @@ function renderSelectedDayPanel(){
     ? `<div class="fc-panel-list">${evs.map((e,i)=>agendaRowHtml(e,i)).join('')}</div>`
     : `<div class="agenda-empty small">Tidak ada acara di tanggal ini.</div>`;
   panel.innerHTML = head + body;
-  document.getElementById('fcAddForDate').addEventListener('click', ()=>
-    guardAdmin(()=> openEventModal(null, selectedFullDateStr))
-  );
+  document.getElementById('fcAddForDate').addEventListener('click', function(){
+    popEffect(this);
+    guardAdmin(()=> openEventModal(null, selectedFullDateStr));
+  });
   wireAgendaRows(panel);
 }
 
