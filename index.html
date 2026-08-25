@@ -22,7 +22,11 @@
     --accent-glow:rgba(78,208,140,0.45);
     --accent-soft:rgba(78,208,140,0.13);
     --warn:#f2b783;
-    --warn-soft:rgba(242,183,131,0.12);
+    --warn-soft:rgba(242,183,131,0.14);
+    --holiday:#f2748f;
+    --holiday-soft:rgba(242,116,143,0.16);
+    --event:#7fa8f2;
+    --event-soft:rgba(127,168,242,0.16);
     --ease:cubic-bezier(.16,1,.3,1);
     --ease-spring:cubic-bezier(.34,1.56,.64,1);
   }
@@ -42,6 +46,7 @@
     *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
   }
   :focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:8px;}
+  button{font-family:inherit;}
 
   /* ambient background */
   .bg-glow{position:fixed; inset:0; overflow:hidden; z-index:0; pointer-events:none;}
@@ -92,8 +97,8 @@
     white-space:nowrap;
   }
 
-  /* ---------- CALENDAR CARD ---------- */
-  .calendar-card{
+  /* ---------- SHARED PANEL CARD ---------- */
+  .calendar-card, .panel-card{
     margin-top:22px;
     background:var(--surface);
     border:1px solid var(--border);
@@ -102,6 +107,8 @@
     backdrop-filter:blur(16px);
     animation:riseIn .5s .05s var(--ease) backwards;
   }
+
+  /* ---------- CALENDAR CARD (mini week) ---------- */
   .cal-nav{
     display:flex; align-items:center; justify-content:space-between;
     margin-bottom:14px;
@@ -115,7 +122,7 @@
     cursor:pointer; transition:transform .15s var(--ease), background .15s var(--ease), color .15s var(--ease);
   }
   .nav-btn:hover{background:var(--accent-soft); color:var(--accent);}
-  .nav-btn:active{transform:scale(.88);}
+  .nav-btn:active{transform:scale(.85) rotate(-6deg);}
 
   .cal-strip{
     position:relative;
@@ -141,7 +148,7 @@
     -webkit-tap-highlight-color:transparent;
     transition:transform .15s var(--ease);
   }
-  .cal-cell:active{transform:scale(.93);}
+  .cal-cell:active{transform:scale(.9);}
   .cal-dow{
     font-size:10.5px; font-weight:600; letter-spacing:.04em;
     color:var(--text-faint); transition:color .3s var(--ease);
@@ -235,11 +242,13 @@
   /* ---------- TIMELINE ---------- */
   .panel-title{
     margin-top:22px; margin-bottom:10px;
-    display:flex; align-items:baseline; justify-content:space-between;
+    display:flex; align-items:center; justify-content:space-between;
+    gap:10px;
   }
   .panel-title h2{font-size:16px; font-weight:700;}
-  .panel-title .uptime{font-size:12px; color:var(--text-faint); font-weight:500;}
+  .panel-title .uptime{font-size:12px; color:var(--text-faint); font-weight:500; white-space:nowrap;}
   .panel-title .uptime b{color:var(--text-dim); font-weight:600;}
+  .panel-title-actions{display:flex; align-items:center; gap:6px;}
 
   .timeline{display:flex; flex-direction:column; gap:8px;}
   .timeline.anim{animation:containerIn .5s var(--ease);}
@@ -259,6 +268,10 @@
     from{opacity:0; transform:translateY(12px) scale(.98); filter:blur(4px);}
     to{opacity:1; transform:translateY(0) scale(1); filter:blur(0);}
   }
+  @keyframes rowOut{
+    to{opacity:0; transform:translateX(18px) scale(.94); filter:blur(3px);}
+  }
+  .agenda-row.leaving, .row.leaving{animation:rowOut .24s var(--ease) forwards;}
   @keyframes containerIn{from{opacity:0; filter:blur(6px);} to{opacity:1; filter:blur(0);}}
   @keyframes riseIn{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);}}
 
@@ -294,10 +307,236 @@
   .row.is-live .bar-track{height:3px; opacity:1; margin-top:6px;}
   .row .bar-fill{height:100%; width:0%; background:var(--accent); border-radius:2px; transition:width .6s linear;}
 
+  /* ---------- BUTTONS ---------- */
+  .add-btn{
+    display:flex; align-items:center; gap:4px;
+    font-size:12px; font-weight:700; color:var(--bg);
+    background:linear-gradient(155deg, var(--accent), var(--accent-2));
+    border:none; border-radius:10px; padding:7px 12px;
+    cursor:pointer; white-space:nowrap;
+    box-shadow:0 4px 14px -4px var(--accent-glow);
+    transition:transform .18s var(--ease-spring), box-shadow .18s var(--ease);
+  }
+  .add-btn:hover{transform:translateY(-1px) scale(1.03); box-shadow:0 8px 20px -6px var(--accent-glow);}
+  .add-btn:active{transform:scale(.92);}
+
+  .lock-btn{
+    font-size:11px; font-weight:700; color:var(--text-dim);
+    background:var(--surface-2); border:1px solid var(--border-soft);
+    border-radius:10px; padding:7px 10px; cursor:pointer; white-space:nowrap;
+    transition:background .2s var(--ease), color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease-spring);
+  }
+  .lock-btn.unlocked{color:var(--accent); background:var(--accent-soft); border-color:rgba(78,208,140,0.4);}
+  .lock-btn.pop{animation:lockPop .4s var(--ease-spring);}
+  @keyframes lockPop{
+    0%{transform:scale(1) rotate(0);}
+    45%{transform:scale(1.18) rotate(-6deg);}
+    100%{transform:scale(1) rotate(0);}
+  }
+  .lock-btn:active{transform:scale(.92);}
+
+  /* ---------- AGENDA (events / exams / holidays) ---------- */
+  .agenda-list{display:flex; flex-direction:column; gap:8px;}
+  .agenda-empty{
+    text-align:center; font-size:12.5px; color:var(--text-faint);
+    padding:22px 14px; background:var(--surface); border:1px dashed var(--border);
+    border-radius:16px; line-height:1.6;
+    animation:riseIn .4s var(--ease) backwards;
+  }
+  .agenda-empty.small{padding:16px 10px; margin-top:10px;}
+  .agenda-row{
+    --i:0;
+    display:flex; align-items:flex-start; gap:10px;
+    background:var(--surface); border:1px solid var(--border-soft);
+    border-radius:16px; padding:11px 12px;
+    animation:rowIn .45s var(--ease) backwards;
+    animation-delay:calc(var(--i) * 45ms);
+    transition:transform .2s var(--ease), border-color .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .agenda-row:hover{transform:translateY(-2px); box-shadow:0 10px 20px -14px rgba(0,0,0,.5);}
+  .ag-dot{width:8px; height:8px; border-radius:50%; margin-top:5px; flex-shrink:0; background:var(--event);}
+  .agenda-row.type-holiday .ag-dot{background:var(--holiday); box-shadow:0 0 0 3px var(--holiday-soft);}
+  .agenda-row.type-exam .ag-dot{background:var(--warn); box-shadow:0 0 0 3px var(--warn-soft);}
+  .agenda-row.type-event .ag-dot{background:var(--event); box-shadow:0 0 0 3px var(--event-soft);}
+  .ag-body{flex:1; min-width:0;}
+  .ag-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .ag-badge{
+    font-size:9.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+    padding:2px 6px; border-radius:5px; color:var(--text);
+  }
+  .agenda-row.type-holiday .ag-badge{background:var(--holiday-soft); color:var(--holiday);}
+  .agenda-row.type-exam .ag-badge{background:var(--warn-soft); color:var(--warn);}
+  .agenda-row.type-event .ag-badge{background:var(--event-soft); color:var(--event);}
+  .ag-date{font-size:11px; color:var(--text-faint); font-weight:500;}
+  .ag-title{font-size:14px; font-weight:600; margin-top:4px; letter-spacing:-0.005em;}
+  .ag-note{font-size:12px; color:var(--text-dim); margin-top:3px; line-height:1.5;}
+  .ag-actions{display:flex; gap:6px; flex-shrink:0;}
+  .ag-btn{
+    width:26px; height:26px; border-radius:8px;
+    background:var(--surface-2); border:1px solid var(--border-soft); color:var(--text-dim);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:background .15s var(--ease), color .15s var(--ease), transform .15s var(--ease-spring);
+  }
+  .ag-btn:hover{background:var(--accent-soft); color:var(--accent); transform:scale(1.08);}
+  .ag-btn.ag-del.confirming{background:var(--holiday-soft); color:var(--holiday); font-size:12px; font-weight:700;}
+  .ag-btn:active{transform:scale(.88);}
+
+  /* ---------- FULL MONTH CALENDAR ---------- */
+  .fc-weekdays{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:4px;
+    margin-bottom:6px;
+  }
+  .fc-weekdays span{
+    text-align:center; font-size:10px; font-weight:600; letter-spacing:.03em;
+    color:var(--text-faint);
+  }
+  .fc-grid{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:4px;
+  }
+  .fc-cell{
+    --i:0;
+    aspect-ratio:1/1;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    background:transparent; border:1.5px solid transparent; border-radius:12px;
+    cursor:pointer; color:var(--text); position:relative;
+    animation:fcCellIn .38s var(--ease) backwards;
+    animation-delay:calc(var(--i) * 8ms);
+    transition:background .18s var(--ease), border-color .18s var(--ease), transform .18s var(--ease-spring), color .18s var(--ease);
+  }
+  @keyframes fcCellIn{
+    from{opacity:0; transform:scale(.75);}
+    to{opacity:1; transform:scale(1);}
+  }
+  .fc-cell:hover{background:var(--surface-2); transform:scale(1.06);}
+  .fc-cell:active{transform:scale(.9);}
+  .fc-cell.fc-dim{color:var(--text-faint); opacity:.32;}
+  .fc-cell.fc-has-event:not(.fc-selected){background:var(--event-soft); color:var(--event);}
+  .fc-cell.fc-has-exam:not(.fc-selected){background:var(--warn-soft); color:var(--warn);}
+  .fc-cell.fc-has-holiday:not(.fc-selected){background:var(--holiday-soft); color:var(--holiday);}
+  .fc-cell.fc-today{border-color:var(--accent); color:var(--accent); font-weight:800;}
+  .fc-cell.fc-selected{
+    background:linear-gradient(155deg, var(--accent), var(--accent-2)); color:#0b0c10; border-color:transparent;
+    animation:fcSelectPop .35s var(--ease-spring);
+    box-shadow:0 6px 18px -6px var(--accent-glow);
+  }
+  @keyframes fcSelectPop{
+    0%{transform:scale(.82);}
+    60%{transform:scale(1.1);}
+    100%{transform:scale(1);}
+  }
+  .fc-cell.fc-selected .fc-num{color:#0b0c10;}
+  .fc-num{font-size:12.5px; font-weight:600;}
+  .fc-dots{display:flex; gap:2px; height:5px;}
+  .fc-dot{width:4px; height:4px; border-radius:50%;}
+  .fc-dot-holiday{background:var(--holiday);}
+  .fc-dot-exam{background:var(--warn);}
+  .fc-dot-event{background:var(--event);}
+  .fc-cell.fc-selected .fc-dot{background:#0b0c10; opacity:.6;}
+  .fc-cell.fc-has-holiday .fc-dot-holiday,
+  .fc-cell.fc-has-exam .fc-dot-exam,
+  .fc-cell.fc-has-event .fc-dot-event{background:#0b0c10; opacity:.55;}
+
+  .fc-legend{
+    display:flex; flex-wrap:wrap; gap:12px;
+    margin-top:14px; padding-top:14px; border-top:1px solid var(--border-soft);
+  }
+  .fc-legend-item{display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text-dim);}
+  .fc-legend-item .fc-dot{width:6px; height:6px;}
+
+  .fc-panel-head{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin-top:16px; margin-bottom:8px;
+  }
+  .fc-panel-head span{font-size:12.5px; font-weight:700; color:var(--text-dim);}
+  .fc-add-btn{
+    font-size:11.5px; font-weight:700; color:var(--accent);
+    background:var(--accent-soft); border:1px solid transparent; border-radius:9px;
+    padding:5px 10px; cursor:pointer; transition:transform .15s var(--ease-spring);
+  }
+  .fc-add-btn:hover{transform:scale(1.05);}
+  .fc-add-btn:active{transform:scale(.92);}
+  .fc-panel-list{display:flex; flex-direction:column; gap:8px;}
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; z-index:50;
+    display:flex; align-items:flex-end; justify-content:center;
+    background:rgba(6,7,9,0.6); backdrop-filter:blur(0px);
+    opacity:0; pointer-events:none;
+    transition:opacity .3s var(--ease), backdrop-filter .3s var(--ease);
+  }
+  .modal-overlay.show{opacity:1; pointer-events:auto; backdrop-filter:blur(6px);}
+  .modal-card{
+    width:100%; max-width:520px;
+    background:#101217; border:1px solid var(--border);
+    border-radius:24px 24px 0 0;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    transform:translateY(32px) scale(.98);
+    opacity:0;
+    transition:transform .38s var(--ease-spring), opacity .25s var(--ease);
+    max-height:88vh; overflow-y:auto;
+  }
+  .modal-overlay.show .modal-card{transform:translateY(0) scale(1); opacity:1;}
+  @media (min-width:560px){
+    .modal-overlay{align-items:center;}
+    .modal-card{border-radius:22px; max-width:420px;}
+  }
+  .modal-card.shake{animation:shakeX .4s ease;}
+  @keyframes shakeX{
+    10%,90%{transform:translateX(-3px);}
+    20%,80%{transform:translateX(5px);}
+    30%,50%,70%{transform:translateX(-9px);}
+    40%,60%{transform:translateX(9px);}
+  }
+  .modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+  .modal-head h3{font-size:16px; font-weight:700;}
+  .modal-close{
+    width:28px; height:28px; border-radius:9px; background:var(--surface-2); border:1px solid var(--border-soft);
+    color:var(--text-dim); font-size:15px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+    transition:transform .15s var(--ease-spring), color .15s var(--ease);
+  }
+  .modal-close:hover{color:var(--holiday); transform:rotate(90deg);}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:11.5px; font-weight:600; color:var(--text-faint); margin-bottom:6px; letter-spacing:.02em;}
+  .field input[type="date"], .field input[type="text"], .field input[type="password"], .field textarea{
+    width:100%; background:var(--surface-2); border:1px solid var(--border);
+    border-radius:12px; padding:11px 12px; color:var(--text); font-size:14px; font-family:inherit;
+    transition:border-color .15s var(--ease), box-shadow .15s var(--ease);
+  }
+  .field input:focus, .field textarea:focus{border-color:var(--accent); outline:none; box-shadow:0 0 0 3px var(--accent-soft);}
+  .field textarea{resize:vertical; min-height:60px;}
+  .type-seg{display:grid; grid-template-columns:repeat(3,1fr); gap:6px;}
+  .type-seg-btn{
+    padding:9px 4px; border-radius:11px; border:1px solid var(--border);
+    background:var(--surface-2); color:var(--text-dim); font-size:12px; font-weight:600;
+    cursor:pointer; text-align:center; transition:all .18s var(--ease-spring);
+  }
+  .type-seg-btn.active{transform:scale(1.05);}
+  .type-seg-btn[data-type="holiday"].active{background:var(--holiday-soft); color:var(--holiday); border-color:var(--holiday);}
+  .type-seg-btn[data-type="exam"].active{background:var(--warn-soft); color:var(--warn); border-color:var(--warn);}
+  .type-seg-btn[data-type="event"].active{background:var(--event-soft); color:var(--event); border-color:var(--event);}
+  .modal-actions{display:flex; gap:8px; margin-top:18px;}
+  .btn{
+    flex:1; padding:12px; border-radius:13px; border:1px solid var(--border);
+    font-size:13.5px; font-weight:700; cursor:pointer; transition:transform .15s var(--ease-spring), opacity .15s var(--ease);
+  }
+  .btn:active{transform:scale(.95);}
+  .btn-cancel{background:var(--surface-2); color:var(--text-dim);}
+  .btn-save{background:linear-gradient(155deg, var(--accent), var(--accent-2)); color:#0b0c10; border:none;}
+  .btn-save:hover{transform:translateY(-1px);}
+  .btn-delete{
+    flex:none; width:44px; background:var(--holiday-soft); color:var(--holiday); border:1px solid transparent;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .btn-delete.confirming{background:var(--holiday); color:#fff; font-size:11px; font-weight:800;}
+  .pin-desc{font-size:12.5px; color:var(--text-dim); line-height:1.6; margin-bottom:14px;}
+  .pin-error{font-size:12px; color:var(--holiday); margin:-6px 0 12px; font-weight:600; display:none;}
+
   footer{
     margin-top:28px; text-align:center;
     font-size:11px; color:var(--text-faint); line-height:1.7;
   }
+  footer .credit{color:var(--accent); font-weight:600; letter-spacing:.02em;}
 </style>
 </head>
 <body>
@@ -347,11 +586,105 @@
 
   <div class="timeline" id="timeline"></div>
 
+  <!-- ---------- AGENDA: acara, ujian, tanggal merah ---------- -->
+  <div class="panel-title">
+    <h2>Acara &amp; Ujian</h2>
+    <div class="panel-title-actions">
+      <button class="lock-btn" id="adminLockBtn" type="button">🔒 Admin</button>
+      <button class="add-btn" id="addEventBtn" type="button">+ Tambah</button>
+    </div>
+  </div>
+  <div class="agenda-list" id="agendaList">
+    <div class="agenda-empty">Memuat agenda…</div>
+  </div>
+
+  <!-- ---------- FULL MONTH CALENDAR ---------- -->
+  <div class="panel-title">
+    <h2>Kalender Bulan Ini</h2>
+  </div>
+  <section class="panel-card">
+    <div class="cal-nav">
+      <button class="nav-btn" id="fcPrev" aria-label="Bulan sebelumnya">‹</button>
+      <div class="cal-month" id="fcMonth">—</div>
+      <button class="nav-btn" id="fcNext" aria-label="Bulan berikutnya">›</button>
+    </div>
+    <div class="fc-weekdays">
+      <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+    </div>
+    <div class="fc-grid" id="fcGrid"></div>
+    <div class="fc-legend">
+      <div class="fc-legend-item"><span class="fc-dot fc-dot-holiday"></span>Libur / Tanggal merah</div>
+      <div class="fc-legend-item"><span class="fc-dot fc-dot-exam"></span>Ujian</div>
+      <div class="fc-legend-item"><span class="fc-dot fc-dot-event"></span>Acara</div>
+    </div>
+    <div id="fcDayPanel"></div>
+  </section>
+
   <footer>
     SMK Teknologi Industri Pembangunan Cimahi<br>
-    Jadwal berdasarkan dokumen resmi tahun ajaran 2026/2027
+    Jadwal berdasarkan dokumen resmi tahun ajaran 2026/2027<br>
+    <span class="credit">Website by Fariel</span>
   </footer>
 
+</div>
+
+<!-- ---------- MODAL: tambah / ubah acara ---------- -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="modalTitle">Tambah Acara</h3>
+      <button class="modal-close" id="modalCloseBtn" type="button" aria-label="Tutup">✕</button>
+    </div>
+    <form id="eventForm">
+      <div class="field">
+        <label>Jenis</label>
+        <div class="type-seg" id="typeSeg">
+          <button type="button" class="type-seg-btn" data-type="holiday">Libur</button>
+          <button type="button" class="type-seg-btn" data-type="exam">Ujian</button>
+          <button type="button" class="type-seg-btn" data-type="event">Acara</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="evDate">Tanggal</label>
+        <input type="date" id="evDate" required>
+      </div>
+      <div class="field">
+        <label for="evTitle">Judul</label>
+        <input type="text" id="evTitle" placeholder="contoh: Ujian Sistem Komputer" required>
+      </div>
+      <div class="field">
+        <label for="evNote">Catatan (opsional)</label>
+        <textarea id="evNote" placeholder="detail tambahan…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-delete" id="evDeleteBtn" style="display:none;" aria-label="Hapus">🗑</button>
+        <button type="button" class="btn btn-cancel" id="evCancelBtn">Batal</button>
+        <button type="submit" class="btn btn-save">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ---------- MODAL: PIN admin ---------- -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="pinModalTitle">Masukkan PIN Admin</h3>
+      <button class="modal-close" id="pinCloseBtn" type="button" aria-label="Tutup">✕</button>
+    </div>
+    <p class="pin-desc" id="pinModalDesc">PIN diperlukan untuk menambah, mengubah, atau menghapus jadwal.</p>
+    <form id="pinForm">
+      <div class="field">
+        <label for="pinInput">PIN (4–6 digit)</label>
+        <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="pinInput" placeholder="••••" autocomplete="off">
+      </div>
+      <div class="pin-error" id="pinError"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-cancel" id="pinCancelBtn">Batal</button>
+        <button type="submit" class="btn btn-save" id="pinSubmitBtn">Buka</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <script>
@@ -410,8 +743,16 @@ const DATA = {
 
 const DAY_ORDER = ['Senin','Selasa','Rabu','Kamis','Jumat'];
 const DAY_SHORT = {Senin:'SEN', Selasa:'SEL', Rabu:'RAB', Kamis:'KAM', Jumat:'JUM'};
+const FULL_DOW_SHORT = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const RING_CIRC = 2*Math.PI*25;
+const TYPE_META = {
+  holiday:{label:'Libur'},
+  exam:{label:'Ujian'},
+  event:{label:'Acara'},
+};
+const ICON_TRASH = '🗑';
+const ICON_EDIT = '✎';
 
 function toMinutes(str){ const [h,m]=str.split(':').map(Number); return h*60+m; }
 function formatDuration(mins){
@@ -431,6 +772,20 @@ function getMonday(d){
   return nd;
 }
 function sameDate(a,b){ return a.toDateString()===b.toDateString(); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function dateToStr(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
+function fmtDateLong(dstr){
+  const d = new Date(dstr+'T00:00:00');
+  return `${FULL_DOW_SHORT[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+async function sha256Hex(str){
+  const enc = new TextEncoder().encode(str);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
 
 const realToday = new Date();
 const baseMonday = getMonday(realToday);
@@ -441,7 +796,6 @@ const todayIdx = (()=>{
 
 let weekOffset = 0;
 let selectedIndex = todayIdx >= 0 ? todayIdx : 0;
-let ringInited = false;
 
 function getDisplayedMonday(){
   const m = new Date(baseMonday);
@@ -623,8 +977,383 @@ document.getElementById('todayBtn').addEventListener('click', ()=>{
   render();
 });
 
+/* =========================================================
+   ADMIN LOCK — perubahan agenda (tambah/ubah/hapus) perlu
+   PIN bersama. PIN pertama kali dibuat oleh siapapun yang
+   membuka modal ini duluan, lalu dipakai bersama seterusnya.
+   Status "terbuka" hanya berlaku untuk sesi saat ini (reset
+   lagi kalau halaman dimuat ulang).
+   ========================================================= */
+
+let adminUnlocked = false;
+let pendingAction = null;
+let hasStoredPin = null;
+
+async function ensurePinLoaded(){
+  if(hasStoredPin !== null) return hasStoredPin;
+  try{
+    const res = await window.storage.get('admin-pin', true);
+    hasStoredPin = !!(res && res.value);
+  }catch(e){
+    hasStoredPin = false;
+  }
+  return hasStoredPin;
+}
+
+function guardAdmin(action){
+  if(adminUnlocked){ action(); return; }
+  pendingAction = action;
+  openPinModal();
+}
+
+async function openPinModal(){
+  const has = await ensurePinLoaded();
+  document.getElementById('pinModalTitle').textContent = has ? 'Masukkan PIN Admin' : 'Buat PIN Admin';
+  document.getElementById('pinModalDesc').textContent = has
+    ? 'PIN diperlukan untuk menambah, mengubah, atau menghapus jadwal.'
+    : 'Belum ada PIN admin. Buat PIN 4–6 digit yang dipakai bersama untuk mengunci perubahan jadwal — bagikan hanya ke yang berhak mengedit.';
+  document.getElementById('pinSubmitBtn').textContent = has ? 'Buka' : 'Buat PIN';
+  document.getElementById('pinInput').value = '';
+  const err = document.getElementById('pinError');
+  err.style.display = 'none';
+  document.getElementById('pinModal').classList.add('show');
+  setTimeout(()=> document.getElementById('pinInput').focus(), 250);
+}
+function closePinModal(){
+  document.getElementById('pinModal').classList.remove('show');
+  pendingAction = null;
+}
+function showPinError(msg){
+  const err = document.getElementById('pinError');
+  err.textContent = msg;
+  err.style.display = 'block';
+  const card = document.querySelector('#pinModal .modal-card');
+  card.classList.remove('shake');
+  void card.offsetWidth;
+  card.classList.add('shake');
+}
+function unlockAdmin(){
+  adminUnlocked = true;
+  updateLockUI();
+  closePinModal();
+  if(pendingAction){ const fn = pendingAction; pendingAction = null; fn(); }
+}
+function lockAdmin(){
+  adminUnlocked = false;
+  updateLockUI();
+}
+function updateLockUI(){
+  const btn = document.getElementById('adminLockBtn');
+  btn.textContent = adminUnlocked ? '🔓 Admin aktif' : '🔒 Admin';
+  btn.classList.toggle('unlocked', adminUnlocked);
+  btn.classList.remove('pop');
+  void btn.offsetWidth;
+  btn.classList.add('pop');
+}
+
+document.getElementById('adminLockBtn').addEventListener('click', ()=>{
+  if(adminUnlocked){ lockAdmin(); } else { pendingAction = null; openPinModal(); }
+});
+document.getElementById('pinCloseBtn').addEventListener('click', closePinModal);
+document.getElementById('pinCancelBtn').addEventListener('click', closePinModal);
+document.getElementById('pinModal').addEventListener('click', e=>{
+  if(e.target.id === 'pinModal') closePinModal();
+});
+document.getElementById('pinForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const val = document.getElementById('pinInput').value.trim();
+  if(val.length < 4){ showPinError('PIN minimal 4 digit.'); return; }
+  const has = await ensurePinLoaded();
+  const hash = await sha256Hex(val);
+  if(!has){
+    try{
+      await window.storage.set('admin-pin', hash, true);
+      hasStoredPin = true;
+    }catch(err){
+      showPinError('Gagal menyimpan PIN, coba lagi.');
+      return;
+    }
+    unlockAdmin();
+    return;
+  }
+  try{
+    const stored = await window.storage.get('admin-pin', true);
+    if(stored && stored.value === hash){ unlockAdmin(); }
+    else { showPinError('PIN salah, coba lagi.'); }
+  }catch(err){
+    showPinError('Gagal memeriksa PIN, coba lagi.');
+  }
+});
+
+/* =========================================================
+   AGENDA — acara, ujian, tanggal merah (disimpan & diedit
+   langsung dari tampilan website, terkunci PIN admin)
+   ========================================================= */
+
+let EVENTS = [];
+let editingId = null;
+let fcMonthOffset = 0;
+let selectedFullDateStr = dateToStr(realToday);
+
+function eventsForDate(dstr){ return EVENTS.filter(e=>e.date===dstr); }
+
+function agendaRowHtml(e, i){
+  return `<div class="agenda-row type-${e.type}" data-id="${e.id}" style="--i:${i||0}">
+     <div class="ag-dot"></div>
+     <div class="ag-body">
+       <div class="ag-top">
+         <span class="ag-badge">${TYPE_META[e.type].label}</span>
+         <span class="ag-date">${fmtDateLong(e.date)}</span>
+       </div>
+       <div class="ag-title">${escapeHtml(e.title)}</div>
+       ${e.note ? `<div class="ag-note">${escapeHtml(e.note)}</div>` : ''}
+     </div>
+     <div class="ag-actions">
+       <button type="button" class="ag-btn ag-edit" aria-label="Ubah acara">${ICON_EDIT}</button>
+       <button type="button" class="ag-btn ag-del" aria-label="Hapus acara">${ICON_TRASH}</button>
+     </div>
+  </div>`;
+}
+
+function wireAgendaRows(container){
+  container.querySelectorAll('.agenda-row').forEach(row=>{
+    const id = row.dataset.id;
+    const editBtn = row.querySelector('.ag-edit');
+    const delBtn = row.querySelector('.ag-del');
+    editBtn.addEventListener('click', ()=> guardAdmin(()=> openEventModal(EVENTS.find(x=>x.id===id))));
+    delBtn.addEventListener('click', ()=> guardAdmin(()=> confirmDeleteEvent(id, delBtn)));
+  });
+}
+
+function renderAgendaList(){
+  const list = document.getElementById('agendaList');
+  const todayStr = dateToStr(realToday);
+  const upcoming = EVENTS.filter(e=>e.date>=todayStr).sort((a,b)=>a.date.localeCompare(b.date));
+  if(upcoming.length===0){
+    list.innerHTML = `<div class="agenda-empty">Belum ada acara, ujian, atau tanggal merah yang dijadwalkan. Ketuk 🔒 Admin lalu + Tambah di atas.</div>`;
+    return;
+  }
+  list.innerHTML = upcoming.map((e,i)=>agendaRowHtml(e,i)).join('');
+  wireAgendaRows(list);
+}
+
+function performDelete(id){
+  document.querySelectorAll(`.agenda-row[data-id="${id}"]`).forEach(r=> r.classList.add('leaving'));
+  setTimeout(()=>{
+    EVENTS = EVENTS.filter(e=>e.id!==id);
+    saveEvents();
+    renderAgendaList();
+    buildFullCalendar();
+    renderSelectedDayPanel();
+  }, 220);
+}
+
+function confirmDeleteEvent(id, btnEl){
+  if(btnEl.dataset.confirm === '1'){
+    performDelete(id);
+    return;
+  }
+  btnEl.dataset.confirm = '1';
+  btnEl.classList.add('confirming');
+  btnEl.textContent = '✓';
+  setTimeout(()=>{
+    if(btnEl.isConnected){
+      btnEl.dataset.confirm = '0';
+      btnEl.classList.remove('confirming');
+      btnEl.textContent = ICON_TRASH;
+    }
+  }, 2500);
+}
+
+async function loadEvents(){
+  try{
+    const res = await window.storage.get('agenda-events', true);
+    EVENTS = res && res.value ? JSON.parse(res.value) : [];
+  }catch(err){
+    EVENTS = [];
+  }
+  renderAgendaList();
+  buildFullCalendar();
+  renderSelectedDayPanel();
+}
+
+async function saveEvents(){
+  try{
+    await window.storage.set('agenda-events', JSON.stringify(EVENTS), true);
+  }catch(err){
+    console.error('Gagal menyimpan agenda:', err);
+  }
+}
+
+function setActiveType(type){
+  document.querySelectorAll('.type-seg-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.type === type);
+  });
+}
+
+function openEventModal(existing = null, prefillDate = null){
+  editingId = existing ? existing.id : null;
+  document.getElementById('modalTitle').textContent = existing ? 'Ubah Acara' : 'Tambah Acara';
+  document.getElementById('evDate').value = existing ? existing.date : (prefillDate || dateToStr(realToday));
+  document.getElementById('evTitle').value = existing ? existing.title : '';
+  document.getElementById('evNote').value = existing ? (existing.note || '') : '';
+  setActiveType(existing ? existing.type : 'event');
+  const delBtn = document.getElementById('evDeleteBtn');
+  delBtn.style.display = existing ? 'flex' : 'none';
+  delBtn.dataset.confirm = '0';
+  delBtn.classList.remove('confirming');
+  delBtn.textContent = '🗑';
+  document.getElementById('eventModal').classList.add('show');
+  setTimeout(()=> document.getElementById('evTitle').focus(), 250);
+}
+
+function closeEventModal(){
+  document.getElementById('eventModal').classList.remove('show');
+  editingId = null;
+}
+
+document.getElementById('typeSeg').addEventListener('click', e=>{
+  const btn = e.target.closest('.type-seg-btn');
+  if(!btn) return;
+  setActiveType(btn.dataset.type);
+});
+
+document.getElementById('addEventBtn').addEventListener('click', ()=> guardAdmin(()=> openEventModal()));
+document.getElementById('modalCloseBtn').addEventListener('click', closeEventModal);
+document.getElementById('evCancelBtn').addEventListener('click', closeEventModal);
+document.getElementById('eventModal').addEventListener('click', e=>{
+  if(e.target.id === 'eventModal') closeEventModal();
+});
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'Escape') return;
+  if(document.getElementById('eventModal').classList.contains('show')) closeEventModal();
+  if(document.getElementById('pinModal').classList.contains('show')) closePinModal();
+});
+
+document.getElementById('evDeleteBtn').addEventListener('click', function(){
+  if(!editingId) return;
+  if(this.dataset.confirm === '1'){
+    const id = editingId;
+    closeEventModal();
+    performDelete(id);
+    return;
+  }
+  this.dataset.confirm = '1';
+  this.classList.add('confirming');
+  this.textContent = 'Yakin?';
+});
+
+document.getElementById('eventForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const date = document.getElementById('evDate').value;
+  const title = document.getElementById('evTitle').value.trim();
+  const note = document.getElementById('evNote').value.trim();
+  const activeBtn = document.querySelector('.type-seg-btn.active');
+  const type = activeBtn ? activeBtn.dataset.type : 'event';
+  if(!date || !title) return;
+
+  if(editingId){
+    const idx = EVENTS.findIndex(x=>x.id===editingId);
+    if(idx>-1) EVENTS[idx] = { ...EVENTS[idx], date, title, note, type };
+  } else {
+    EVENTS.push({
+      id: 'ev_' + Date.now() + '_' + Math.random().toString(36).slice(2,7),
+      date, title, note, type
+    });
+  }
+  saveEvents();
+  closeEventModal();
+  renderAgendaList();
+  buildFullCalendar();
+  renderSelectedDayPanel();
+});
+
+/* ---------- full month calendar grid ---------- */
+
+function getCalendarMatrix(monthDate){
+  const year = monthDate.getFullYear(), month = monthDate.getMonth();
+  const firstOfMonth = new Date(year, month, 1);
+  const startDay = firstOfMonth.getDay();
+  const mondayOffset = startDay===0 ? 6 : startDay-1;
+  const gridStart = new Date(firstOfMonth);
+  gridStart.setDate(1 - mondayOffset);
+  const days = [];
+  for(let i=0;i<42;i++){
+    const d = new Date(gridStart);
+    d.setDate(gridStart.getDate()+i);
+    days.push(d);
+  }
+  return days;
+}
+
+function buildFullCalendar(){
+  const monthDate = new Date(realToday.getFullYear(), realToday.getMonth()+fcMonthOffset, 1);
+  document.getElementById('fcMonth').textContent = `${MONTHS[monthDate.getMonth()]} ${monthDate.getFullYear()}`;
+  const grid = document.getElementById('fcGrid');
+  const days = getCalendarMatrix(monthDate);
+
+  grid.innerHTML = days.map((d,i)=>{
+    const dstr = dateToStr(d);
+    const inMonth = d.getMonth()===monthDate.getMonth();
+    const isToday = sameDate(d, realToday);
+    const isSelected = dstr === selectedFullDateStr;
+    const evs = eventsForDate(dstr);
+    const types = [...new Set(evs.map(e=>e.type))];
+    const dotsHtml = types.slice(0,3).map(t=>`<span class="fc-dot fc-dot-${t}"></span>`).join('');
+    let primaryType = '';
+    if(types.includes('holiday')) primaryType = 'holiday';
+    else if(types.includes('exam')) primaryType = 'exam';
+    else if(types.includes('event')) primaryType = 'event';
+    const cls = ['fc-cell',
+      !inMonth?'fc-dim':'',
+      isToday?'fc-today':'',
+      isSelected?'fc-selected':'',
+      primaryType?`fc-has-${primaryType}`:''
+    ].filter(Boolean).join(' ');
+    return `<button type="button" class="${cls}" data-date="${dstr}" style="--i:${i}">
+      <span class="fc-num">${d.getDate()}</span>
+      <span class="fc-dots">${dotsHtml}</span>
+    </button>`;
+  }).join('');
+
+  grid.querySelectorAll('.fc-cell').forEach(cell=>{
+    cell.addEventListener('click', ()=> selectFullDate(cell.dataset.date));
+  });
+}
+
+function selectFullDate(dstr){
+  selectedFullDateStr = dstr;
+  document.querySelectorAll('.fc-cell').forEach(c=>{
+    c.classList.toggle('fc-selected', c.dataset.date === dstr);
+  });
+  renderSelectedDayPanel();
+}
+
+function renderSelectedDayPanel(){
+  const panel = document.getElementById('fcDayPanel');
+  if(!selectedFullDateStr){ panel.innerHTML=''; return; }
+  const evs = eventsForDate(selectedFullDateStr).sort((a,b)=>a.title.localeCompare(b.title));
+  const head = `<div class="fc-panel-head">
+      <span>${fmtDateLong(selectedFullDateStr)}</span>
+      <button type="button" class="fc-add-btn" id="fcAddForDate">+ Tambah</button>
+    </div>`;
+  const body = evs.length
+    ? `<div class="fc-panel-list">${evs.map((e,i)=>agendaRowHtml(e,i)).join('')}</div>`
+    : `<div class="agenda-empty small">Tidak ada acara di tanggal ini.</div>`;
+  panel.innerHTML = head + body;
+  document.getElementById('fcAddForDate').addEventListener('click', ()=>
+    guardAdmin(()=> openEventModal(null, selectedFullDateStr))
+  );
+  wireAgendaRows(panel);
+}
+
+document.getElementById('fcPrev').addEventListener('click', ()=>{ fcMonthOffset--; buildFullCalendar(); });
+document.getElementById('fcNext').addEventListener('click', ()=>{ fcMonthOffset++; buildFullCalendar(); });
+
+/* ---------- init ---------- */
 render();
 updateClock();
+loadEvents();
 setInterval(()=>{
   updateClock();
   updateLiveState();
