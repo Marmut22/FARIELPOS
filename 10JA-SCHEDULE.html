@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X TKJ A — Jadwal Pelajaran</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a2540;
+    --bg-deep:#071b30;
+    --panel:#0e3358;
+    --panel-2:#123c66;
+    --grid:#1d4d78;
+    --line:#2e5c82;
+    --text:#eaf2f8;
+    --muted:#7fa8c9;
+    --muted-2:#5686ab;
+    --live:#3ddc97;
+    --live-dim:#1d6f52;
+    --amber:#ffb347;
+    --hb:#7fc8ff;
+    --cs:#c9a2ff;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      radial-gradient(ellipse at top, var(--bg) 0%, var(--bg-deep) 75%);
+    background-attachment: fixed;
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding: 28px 16px 60px;
+    opacity:0.98;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  .wrap{max-width:760px; margin:0 auto;}
+
+  /* ---------- HEADER / STATUS BAR ---------- */
+  header{
+    border:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(18,60,102,0.7), rgba(14,51,88,0.5));
+    border-radius:10px;
+    padding:18px 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  header::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(90deg, transparent, transparent 6px, rgba(234,242,248,0.02) 6px, rgba(234,242,248,0.02) 7px);
+    pointer-events:none;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    color:var(--muted-2);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 8px var(--live);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+
+  h1{
+    font-family:'Space Grotesk', sans-serif;
+    font-weight:700;
+    font-size:clamp(22px,5vw,30px);
+    margin-top:8px;
+    letter-spacing:-0.01em;
+  }
+  .sub{color:var(--muted); font-size:13px; margin-top:4px; font-family:'JetBrains Mono',monospace;}
+
+  .status-row{
+    margin-top:16px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .status-chip{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    border:1px solid var(--line);
+    background:rgba(7,27,48,0.5);
+    border-radius:6px;
+    padding:6px 10px;
+    color:var(--muted);
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .status-chip b{color:var(--text); font-weight:600;}
+  #clock{color:var(--live);}
+
+  /* ---------- LIVE SESSION PANEL ---------- */
+  .live-panel{
+    margin-top:14px;
+    border-radius:8px;
+    border:1px solid var(--live-dim);
+    background:linear-gradient(90deg, rgba(61,220,151,0.10), rgba(61,220,151,0.02));
+    padding:12px 14px;
+    display:none;
+    align-items:center;
+    gap:12px;
+  }
+  .live-panel.show{display:flex;}
+  .live-led{
+    width:10px;height:10px;border-radius:50%;
+    background:var(--live);
+    box-shadow:0 0 10px var(--live), 0 0 2px var(--live);
+    flex-shrink:0;
+    animation:pulse 1.4s infinite;
+  }
+  .live-panel .lp-text{font-size:13px; line-height:1.5;}
+  .live-panel .lp-text b{font-family:'Space Grotesk',sans-serif; font-size:15px;}
+  .live-panel .lp-meta{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted);}
+
+  /* ---------- PORT SELECTOR (hari) ---------- */
+  nav.ports{
+    margin-top:26px;
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+  }
+  .port{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:8px 8px 4px 4px;
+    padding:10px 4px 8px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    transition:transform .15s ease, border-color .15s ease, background .15s ease;
+    font-family:'JetBrains Mono',monospace;
+  }
+  .port:hover{transform:translateY(-2px); border-color:var(--muted-2);}
+  .port .pin-row{display:flex; justify-content:center; gap:3px; margin-bottom:6px;}
+  .port .pin{width:3px; height:8px; background:var(--muted-2); border-radius:1px;}
+  .port .lbl{font-size:11px; letter-spacing:.06em; color:var(--muted); font-weight:600;}
+  .port .num{font-size:9px; color:var(--muted-2); margin-top:2px;}
+  .port.today::after{
+    content:"HARI INI";
+    position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+    font-size:8px; background:var(--amber); color:#1a1200; padding:1px 5px; border-radius:3px;
+    font-weight:700; letter-spacing:.04em; white-space:nowrap;
+  }
+  .port.active{
+    background:linear-gradient(180deg, rgba(61,220,151,0.18), rgba(61,220,151,0.05));
+    border-color:var(--live);
+  }
+  .port.active .pin{background:var(--live); box-shadow:0 0 5px var(--live);}
+  .port.active .lbl{color:var(--live);}
+
+  /* ---------- SCHEDULE PANEL ---------- */
+  .panel-title{
+    margin-top:24px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    font-family:'Space Grotesk',sans-serif;
+  }
+  .panel-title h2{font-size:18px; font-weight:600;}
+  .panel-title span{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted-2);}
+
+  .rack{
+    margin-top:10px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:rgba(7,27,48,0.45);
+    overflow:hidden;
+  }
+
+  .row{
+    display:grid;
+    grid-template-columns:64px 4px 1fr auto;
+    align-items:stretch;
+    border-bottom:1px solid rgba(46,92,130,0.4);
+    position:relative;
+  }
+  .row:last-child{border-bottom:none;}
+
+  .row .time{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    padding:12px 6px 12px 12px;
+    line-height:1.5;
+    text-align:right;
+  }
+  .row .connector{
+    background:var(--muted-2);
+    position:relative;
+  }
+  .row.hb .connector{background:var(--hb);}
+  .row.cs .connector{background:var(--cs);}
+  .row.break .connector{background:var(--amber);}
+  .row.empty .connector{background:transparent; border-right:1px dashed var(--line);}
+
+  .row .body{
+    padding:11px 12px;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    justify-content:center;
+  }
+  .row .subject{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+  }
+  .row.break .subject{color:var(--amber); font-size:12.5px; letter-spacing:.02em;}
+  .row.empty .subject{color:var(--muted-2); font-style:italic; font-weight:400; font-size:12.5px;}
+  .row .meta{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .campus-tag{
+    padding:1px 6px;
+    border-radius:4px;
+    font-size:9.5px;
+    font-weight:700;
+    letter-spacing:.03em;
+  }
+  .campus-tag.hb{background:rgba(127,200,255,0.15); color:var(--hb);}
+  .campus-tag.cs{background:rgba(201,162,255,0.15); color:var(--cs);}
+
+  .row .no{
+    font-family:'JetBrains Mono',monospace;
+    color:var(--muted-2);
+    font-size:11px;
+    padding:12px 12px 12px 4px;
+    align-self:center;
+  }
+
+  .row.live-now{
+    background:linear-gradient(90deg, rgba(61,220,151,0.12), transparent 70%);
+  }
+  .row.live-now .connector{background:var(--live); box-shadow:0 0 10px var(--live);}
+  .row.live-now .subject::after{
+    content:"● LIVE";
+    margin-left:8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:9px;
+    color:var(--live);
+    vertical-align:middle;
+  }
+
+  /* ---------- LEGEND ---------- */
+  .legend{
+    margin-top:22px;
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    color:var(--muted);
+  }
+  .legend .item{display:flex; align-items:center; gap:6px;}
+  .legend .sw{width:10px;height:10px;border-radius:3px;}
+
+  footer{
+    margin-top:30px;
+    text-align:center;
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px;
+    color:var(--muted-2);
+    line-height:1.8;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow"><span class="dot"></span> NODE: SMK-TIP-CIMAHI // KELAS X-TKJ-A</div>
+    <h1>Jadwal Pelajaran</h1>
+    <div class="sub">Wali Kelas: M Surya Diningrat, A.Md &nbsp;•&nbsp; Tahun Ajaran 2026/2027</div>
+    <div class="status-row">
+      <div class="status-chip">🕒 <b id="clock">--:--:--</b></div>
+      <div class="status-chip" id="day-chip">HARI: <b>--</b></div>
+      <div class="status-chip">📍 <b><span style="color:var(--hb)">HB</span></b> Kampus H. Bakar</div>
+      <div class="status-chip">📍 <b><span style="color:var(--cs)">CS</span></b> Kampus Ciseupan</div>
+    </div>
+
+    <div class="live-panel" id="livePanel">
+      <div class="live-led"></div>
+      <div class="lp-text">
+        Sedang berlangsung: <b id="liveSubject">—</b>
+        <div class="lp-meta" id="liveMeta">—</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="ports" id="ports"></nav>
+
+  <div class="panel-title">
+    <h2 id="dayTitle">Senin</h2>
+    <span id="dayRange">06:30 – 16:00</span>
+  </div>
+
+  <div class="rack" id="rack"></div>
+
+  <div class="legend">
+    <div class="item"><span class="sw" style="background:var(--hb)"></span> Kampus H. Bakar</div>
+    <div class="item"><span class="sw" style="background:var(--cs)"></span> Kampus Ciseupan</div>
+    <div class="item"><span class="sw" style="background:var(--amber)"></span> Istirahat / Ibadah</div>
+    <div class="item"><span class="sw" style="background:var(--live)"></span> Sesi berlangsung</div>
+  </div>
+
+  <footer>
+    SMK Teknologi Industri Pembangunan Cimahi — Bidang Keahlian Teknologi &amp; Rekayasa / TIK<br>
+    Jadwal berdasarkan dokumen resmi tahun ajaran 2026/2027
+  </footer>
+
+</div>
+
+<script>
+const B = {t:'break', label:'Istirahat / MBG'};
+const B2 = {t:'break', label:'Istirahat (Shalat)'};
+const E = {t:'empty', label:'Tidak ada jadwal'};
+
+function K(subject, teacher, room, campus){
+  return {t:'class', subject, teacher, room, campus};
+}
+
+const DATA = {
+  Senin: {
+    range:'06:30 – 16:00',
+    items:[
+      {start:'06:30', end:'08:00', ...K('Upacara Bendera','—','Lapangan','hb')},
+      {start:'08:00', end:'08:45', ...K('Sejarah','Yuniar','(HB) R.02','hb')},
+      {start:'08:45', end:'09:15', ...B},
+      {start:'09:15', end:'10:00', ...K('Sejarah','Yuniar','(HB) R.02','hb')},
+      {start:'10:00', end:'12:15', ...K('Matematika','Sani','(HB) R.02','hb')},
+      {start:'12:15', end:'12:45', ...B2},
+      {start:'12:45', end:'13:25', ...K('Matematika','Sani','(HB) R.02','hb')},
+      {start:'13:25', end:'14:45', ...K('PKN','Wina','(HB) R.02','hb')},
+      {start:'14:45', end:'16:00', ...E},
+    ]
+  },
+  Selasa: {
+    range:'06:30 – 16:00',
+    items:[
+      {start:'06:30', end:'08:45', ...K('Dasar Program. Jaringan (Dasjar)','M. Surya','(CS) Lab 3','cs')},
+      {start:'08:45', end:'09:15', ...B},
+      {start:'09:15', end:'11:30', ...K('Dasar Program. Jaringan (Dasjar)','M. Surya','(CS) Lab 3','cs')},
+      {start:'11:30', end:'12:15', ...K('Sistem Komputer (Siskom)','M. Surya','(CS) Lab 3','cs')},
+      {start:'12:15', end:'12:45', ...B2},
+      {start:'12:45', end:'13:25', ...K('Sistem Komputer (Siskom)','M. Surya','(CS) Lab 3','cs')},
+      {start:'13:25', end:'16:00', ...K('Informatika','Riky O','(CS) Lab 3','cs')},
+    ]
+  },
+  Rabu: {
+    range:'06:30 – 14:45',
+    items:[
+      {start:'06:30', end:'08:45', ...K('Pendidikan Agama','Hamdi','(HB) R.01','hb')},
+      {start:'08:45', end:'09:15', ...B},
+      {start:'09:15', end:'10:45', ...K('Seni Budaya (Senbud)','Achmad H','(HB) R.01','hb')},
+      {start:'10:45', end:'11:30', ...K('Bimbingan Konseling (BK)','Fauzan','(HB) R.01','hb')},
+      {start:'11:30', end:'12:15', ...K('Bahasa Inggris','Khanifan','(HB) R.01','hb')},
+      {start:'12:15', end:'12:45', ...B2},
+      {start:'12:45', end:'14:45', ...K('Bahasa Inggris','Khanifan','(HB) R.01','hb')},
+      {start:'14:45', end:'16:00', ...E},
+    ]
+  },
+  Kamis: {
+    range:'06:30 – 12:15',
+    items:[
+      {start:'06:30', end:'08:45', ...K('Dasar Pemrograman (Dasprog)','Riky O','(CS) Lab 3','cs')},
+      {start:'08:45', end:'09:15', ...B},
+      {start:'09:15', end:'10:00', ...K('Dasar Pemrograman (Dasprog)','Riky O','(CS) Lab 3','cs')},
+      {start:'10:00', end:'12:15', ...K('Pendidikan Jasmani (Penjas)','Imam','(CS) Lapangan','cs')},
+      {start:'12:15', end:'16:00', ...E},
+    ]
+  },
+  Jumat: {
+    range:'06:30 – 16:30',
+    items:[
+      {start:'06:30', end:'08:45', ...K('Ilmu Pengetahuan Alam Sosial (Ipas)','Lina','(HB) R.03','hb')},
+      {start:'08:45', end:'09:15', ...B},
+      {start:'09:15', end:'11:30', ...K('Ilmu Pengetahuan Alam Sosial (Ipas)','Lina','(HB) R.03','hb')},
+      {start:'11:30', end:'13:00', ...B2, label:'Istirahat & Shalat Jumat'},
+      {start:'13:00', end:'14:10', ...K('Bahasa Sunda','Lala','(HB) R.03','hb')},
+      {start:'14:10', end:'16:30', ...K('Bahasa Indonesia','Frila','(HB) R.03','hb')},
+    ]
+  },
+};
+
+const DAY_ORDER = ['Senin','Selasa','Rabu','Kamis','Jumat'];
+const DAY_SHORT = {Senin:'SEN', Selasa:'SEL', Rabu:'RAB', Kamis:'KAM', Jumat:'JUM'};
+const JS_DAY_MAP = {1:'Senin',2:'Selasa',3:'Rabu',4:'Kamis',5:'Jumat'};
+
+let currentDay = null;
+
+function toMinutes(str){
+  const [h,m] = str.split(':').map(Number);
+  return h*60+m;
+}
+
+function renderPorts(){
+  const nav = document.getElementById('ports');
+  nav.innerHTML = '';
+  const todayName = JS_DAY_MAP[new Date().getDay()] || null;
+  DAY_ORDER.forEach((day, i)=>{
+    const el = document.createElement('div');
+    el.className = 'port' + (day===currentDay ? ' active':'') + (day===todayName ? ' today':'');
+    el.innerHTML = `
+      <div class="pin-row">${'<span class="pin"></span>'.repeat(4)}</div>
+      <div class="lbl">${DAY_SHORT[day]}</div>
+      <div class="num">P${i+1}</div>
+    `;
+    el.addEventListener('click', ()=>{ currentDay = day; render(); });
+    nav.appendChild(el);
+  });
+}
+
+function renderSchedule(){
+  const day = DATA[currentDay];
+  document.getElementById('dayTitle').textContent = currentDay;
+  document.getElementById('dayRange').textContent = day.range;
+
+  const rack = document.getElementById('rack');
+  rack.innerHTML = '';
+
+  const now = new Date();
+  const todayName = JS_DAY_MAP[now.getDay()] || null;
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  let liveItem = null;
+
+  let classCounter = 0;
+  day.items.forEach(item=>{
+    const isLive = (currentDay === todayName) && nowMin >= toMinutes(item.start) && nowMin < toMinutes(item.end);
+    if(isLive) liveItem = item;
+
+    const row = document.createElement('div');
+    let rowClass = 'row';
+    if(item.t === 'break') rowClass += ' break';
+    else if(item.t === 'empty') rowClass += ' empty';
+    else rowClass += ' ' + item.campus;
+    if(isLive) rowClass += ' live-now';
+    row.className = rowClass;
+
+    let noHtml = '';
+    if(item.t === 'class'){ classCounter++; noHtml = classCounter; }
+    else if(item.t === 'break'){ noHtml = '⏸'; }
+    else { noHtml = '·'; }
+
+    let bodyHtml = '';
+    if(item.t === 'class'){
+      const tag = item.campus === 'hb' ? '<span class="campus-tag hb">HB</span>' : '<span class="campus-tag cs">CS</span>';
+      bodyHtml = `
+        <div class="subject">${item.subject}</div>
+        <div class="meta">${tag} <span>${item.teacher}</span> <span>${item.room}</span></div>
+      `;
+    } else if(item.t === 'break'){
+      bodyHtml = `<div class="subject">${item.label}</div>`;
+    } else {
+      bodyHtml = `<div class="subject">${item.label}</div>`;
+    }
+
+    row.innerHTML = `
+      <div class="no">${noHtml}</div>
+      <div class="connector"></div>
+      <div class="body">${bodyHtml}</div>
+      <div class="time">${item.start}<br>${item.end}</div>
+    `;
+    rack.appendChild(row);
+  });
+
+  const livePanel = document.getElementById('livePanel');
+  if(liveItem && liveItem.t === 'class'){
+    livePanel.classList.add('show');
+    document.getElementById('liveSubject').textContent = liveItem.subject;
+    document.getElementById('liveMeta').textContent = `${liveItem.teacher} • ${liveItem.room} • ${liveItem.start}–${liveItem.end}`;
+  } else if(liveItem){
+    livePanel.classList.add('show');
+    document.getElementById('liveSubject').textContent = liveItem.label;
+    document.getElementById('liveMeta').textContent = `${liveItem.start}–${liveItem.end}`;
+  } else {
+    livePanel.classList.remove('show');
+  }
+}
+
+function updateClock(){
+  const now = new Date();
+  const pad = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  const todayName = JS_DAY_MAP[now.getDay()];
+  document.getElementById('day-chip').innerHTML = `HARI: <b>${todayName ? todayName.toUpperCase() : 'LIBUR'}</b>`;
+}
+
+function render(){
+  renderPorts();
+  renderSchedule();
+}
+
+function init(){
+  const todayName = JS_DAY_MAP[new Date().getDay()];
+  currentDay = DAY_ORDER.includes(todayName) ? todayName : 'Senin';
+  render();
+  updateClock();
+  setInterval(()=>{ updateClock(); renderSchedule(); }, 1000);
+}
+
+init();
+</script>
+</body>
+</html>
