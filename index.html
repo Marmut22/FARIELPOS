@@ -287,8 +287,12 @@
     box-shadow:0 0 0 4px rgba(78,208,140,0.18);
     animation:pulseDot 1.8s var(--ease) infinite;
   }
-  .row .bar-track{height:3px; border-radius:2px; background:var(--border); margin-top:6px; overflow:hidden;}
-  .row .bar-fill{height:100%; background:var(--accent); border-radius:2px; transition:width .6s linear;}
+  .row .bar-track{
+    height:0; border-radius:2px; background:var(--border); margin-top:0; overflow:hidden;
+    opacity:0; transition:height .3s var(--ease), opacity .3s var(--ease), margin-top .3s var(--ease);
+  }
+  .row.is-live .bar-track{height:3px; opacity:1; margin-top:6px;}
+  .row .bar-fill{height:100%; width:0%; background:var(--accent); border-radius:2px; transition:width .6s linear;}
 
   footer{
     margin-top:28px; text-align:center;
@@ -501,7 +505,9 @@ document.addEventListener('touchend', e=>{
   render();
 });
 
-function renderTimeline(){
+let currentRows = [];
+
+function buildTimeline(){
   const dayName = DAY_ORDER[selectedIndex];
   const day = DATA[dayName];
   document.getElementById('dayTitle').textContent = dayName;
@@ -513,32 +519,23 @@ function renderTimeline(){
   void timeline.offsetWidth;
   timeline.classList.add('anim');
 
-  const isSelectedToday = isAtToday() && todayIdx>=0;
-  const now = new Date();
-  const nowMin = now.getHours()*60 + now.getMinutes();
-  let liveItem = null, nextItem = null;
+  currentRows = [];
 
   day.items.forEach((item, idx)=>{
     const startMin = toMinutes(item.start), endMin = toMinutes(item.end);
-    const isLive = isSelectedToday && nowMin>=startMin && nowMin<endMin;
-    if(isLive) liveItem = item;
-    if(isSelectedToday && !nextItem && startMin>nowMin) nextItem = item;
 
     const row = document.createElement('div');
-    row.className = 'row type-' + item.t + (isLive ? ' is-live':'');
+    row.className = 'row type-' + item.t;
     row.style.setProperty('--i', idx);
 
     let bodyHtml = '';
     if(item.t==='class'){
       const campusLabel = item.campus==='hb' ? 'H. Bakar' : 'Ciseupan';
       bodyHtml = `<div class="subject">${item.subject}</div>
-        <div class="meta"><span class="campus">${campusLabel}</span><span>${item.teacher}</span></div>`;
+        <div class="meta"><span class="campus">${campusLabel}</span><span>${item.teacher}</span></div>
+        <div class="bar-track"><div class="bar-fill"></div></div>`;
     } else {
       bodyHtml = `<div class="subject">${item.label}</div>`;
-    }
-    if(isLive){
-      const pct = Math.max(0, Math.min(100, ((nowMin-startMin)/(endMin-startMin))*100));
-      bodyHtml += `<div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>`;
     }
 
     row.innerHTML = `
@@ -547,6 +544,32 @@ function renderTimeline(){
       <div class="time">${item.start}<br>${item.end}</div>
     `;
     timeline.appendChild(row);
+    currentRows.push({ el: row, item, startMin, endMin, barFillEl: row.querySelector('.bar-fill') });
+  });
+
+  updateLiveState();
+}
+
+function updateLiveState(){
+  const isSelectedToday = isAtToday() && todayIdx>=0;
+  const now = new Date();
+  const nowMin = now.getHours()*60 + now.getMinutes();
+  let liveItem = null, nextItem = null;
+
+  currentRows.forEach(r=>{
+    const isLive = isSelectedToday && nowMin>=r.startMin && nowMin<r.endMin;
+    if(isLive) liveItem = r.item;
+    if(isSelectedToday && !nextItem && r.startMin>nowMin) nextItem = r.item;
+
+    if(isLive){
+      if(!r.el.classList.contains('is-live')) r.el.classList.add('is-live');
+      if(r.barFillEl){
+        const pct = Math.max(0, Math.min(100, ((nowMin-r.startMin)/(r.endMin-r.startMin))*100));
+        r.barFillEl.style.width = pct + '%';
+      }
+    } else if(r.el.classList.contains('is-live')){
+      r.el.classList.remove('is-live');
+    }
   });
 
   updateNowCard(liveItem, nextItem, nowMin);
@@ -589,7 +612,7 @@ function updateClock(){
 
 function render(){
   buildCalendar();
-  renderTimeline();
+  buildTimeline();
 }
 
 document.getElementById('prevWeek').addEventListener('click', ()=>{ weekOffset--; render(); });
@@ -602,7 +625,11 @@ document.getElementById('todayBtn').addEventListener('click', ()=>{
 
 render();
 updateClock();
-setInterval(()=>{ updateClock(); renderTimeline(); document.getElementById('todayBtn').hidden = isAtToday(); }, 1000);
+setInterval(()=>{
+  updateClock();
+  updateLiveState();
+  document.getElementById('todayBtn').hidden = isAtToday();
+}, 1000);
 </script>
 </body>
 </html>
